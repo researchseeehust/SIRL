@@ -147,11 +147,19 @@ h3 { font-size: 1.2rem; }
 .gallery-grid .span-2 { grid-column: span 2; }
 .gallery-grid .span-3 { grid-column: span 3; }
 
+/* Figures of the paper (vector, white background, full width) */
+.figure-stack { display: grid; gap: 1.6rem; margin-top: 1.75rem; }
+.paper-figure { margin: 0; }
+.site-section > .paper-figure { margin-top: 1.75rem; }
+.paper-figure img { width: 100%; background: white; border-radius: 16px; box-shadow: var(--shadow); padding: clamp(.5rem, 1.6vw, 1.4rem); }
+.paper-figure figcaption { color: var(--muted); font-size: .92rem; margin-top: .7rem; text-align: center; }
+
 /* Table */
 .table-card { margin-top: 1.5rem; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: .93rem; }
 th, td { padding: .68rem .7rem; border-bottom: 1px solid var(--line); text-align: center; }
 th:first-child, td:first-child { text-align: left; }
+td:not(:first-child) { white-space: nowrap; }
 th { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; }
 tr.highlight-row td { color: var(--blue); font-weight: 800; background: rgba(47, 111, 176, .05); }
 .table-note { color: var(--muted); font-size: .88rem; margin-top: 1rem; }

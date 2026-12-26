@@ -71,17 +71,17 @@
           <span>Stochastic $H_\infty$ zero-sum game</span>
           <span>Critic-only online IRL</span>
           <span>Model-free learning</span>
-          <span>Mean-square UUB guarantee</span>
+          <span>Mean-square stability analysis</span>
         </div>
 
         <div class="hero-visual">
           <figure class="card">
             <img src="./images/hero_overview.svg"
-              alt="Top: the virtual leader's serpentine reference path (dashed) and the three agents' trajectories over 50 seconds, at equal x/y scale, with the communication graph drawn at the 5, 15, 25, 35 and 50 second snapshots and the locked formation at the end. Bottom: the same five snapshots drawn leader-relative and magnified, each against the dashed target shape - flat and far from the target at 5 seconds, sitting exactly on it from 25 seconds onward.">
+              alt="Top: the serpentine path of the virtual leader (dashed) and the recorded paths of the three robots during the first 50 seconds, at equal x/y scale, with the communication graph at five times. Bottom: the shape of the formation relative to the leader at 0, 5, 20, 65 and 120 seconds against the dashed target shape. The largest distance of a robot from its place falls from about 1 metre to 3 millimetres.">
             <figcaption>
-              The full 50-s experiment at a glance: three wheeled mobile robots learn, online, to track a
-              serpentine virtual leader over a fixed communication graph &mdash; converging to a rigid formation
-              under It&ocirc; process noise and worst-case disturbances.
+              Recorded data of the main simulation run. Top: the first 50&nbsp;s, in which three robots assemble and
+              follow a serpentine virtual leader. Bottom: the shape of the formation, from the start to the learned
+              policy at 120&nbsp;s. The robots are subject to It&ocirc; process noise throughout.
             </figcaption>
           </figure>
         </div>
@@ -94,9 +94,10 @@
         <h2>A genuinely stochastic $H_\infty$ formation-tracking game, solved online.</h2>
         <p class="section-lede">
           We cast distributed formation tracking for multi-agent wheeled mobile robots as a stochastic zero-sum
-          $H_\infty$ game &mdash; each agent driven by a genuine It&ocirc; SDE rather than an ODE &mdash; and solve
-          the resulting coupled stochastic HJI equations online with a critic-only, model-free reinforcement
-          learning scheme. Simulation confirms the guaranteed mean-square-bounded tracking in real time.
+          $H_\infty$ game in which every robot follows an It&ocirc; SDE. Persistent noise keeps the errors from
+          vanishing, so the performance index is a long-run average cost. The coupled stochastic HJI equations are
+          solved online with one critic per robot, and an off-policy variant learns without a model of the robots.
+          In simulation, one learning phase lowers the average cost by 21% and halves the position error.
         </p>
       </div>
 
@@ -104,26 +105,27 @@
         <article class="card">
           <span class="card-icon" style="background: linear-gradient(135deg,#2f6fb0,#4fb3d9);"><i class="fas fa-dice"></i></span>
           <h3>Genuinely Stochastic $H_\infty$ Game</h3>
-          <p>Agents follow It&ocirc; SDEs, not ODEs &mdash; the coupled HJI equations gain a genuine
-            It&ocirc;-correction term that vanishes exactly as the noise does.</p>
+          <p>The average cost stays finite although the process noise never vanishes. It enters the coupled HJI
+            equations as an additional unknown, next to the It&ocirc; correction term.</p>
         </article>
         <article class="card">
           <span class="card-icon" style="background: linear-gradient(135deg,#7b4fb0,#b083e0);"><i class="fas fa-brain"></i></span>
           <h3>Critic-Only Online IRL</h3>
-          <p>One critic per agent yields both the policy and the worst-case disturbance in closed form; a
-            historical-data adaptive law replaces persistence of excitation with a checkable rank test.</p>
+          <p>The critic of a robot uses its own errors and those of its neighbours. Policy and worst-case
+            disturbance follow in closed form. A finite excitation phase replaces persistent excitation, and a rank
+            test checks the recorded data.</p>
         </article>
         <article class="card">
           <span class="card-icon" style="background: linear-gradient(135deg,#c07a1e,#e0aa5c);"><i class="fas fa-unlink"></i></span>
           <h3>Model-Free Learning</h3>
-          <p>An off-policy reformulation lumps the unknown input and diffusion channels into the agents' own
-            policies &mdash; a change of regressor, not of algorithm.</p>
+          <p>An off-policy reformulation absorbs the unknown input channels into the learned parameters. The
+            regressor changes, the update law does not.</p>
         </article>
         <article class="card">
           <span class="card-icon" style="background: linear-gradient(135deg,#1e8a72,#4fc2a3);"><i class="fas fa-shield-alt"></i></span>
-          <h3>Mean-Square UUB Guarantee</h3>
-          <p>Tracking and critic-weight errors are provably bounded in the mean-square sense, recovering the
-            deterministic result exactly as $\Sigma_i \to 0$.</p>
+          <h3>Mean-Square Boundedness</h3>
+          <p>Tracking and weight errors are ultimately bounded in mean square while the robots stay in the region
+            where the critic is accurate. The proof covers the correlation between noise and stored samples.</p>
         </article>
       </div>
 
@@ -135,9 +137,9 @@
           </video>
         </div>
         <p class="video-caption">
-          MuJoCo visualization of the paper's experiment: the virtual leader (gold beacon) traces the serpentine
-          reference while three follower WMRs self-assemble into the learned rigid formation. White links are the
-          live communication-graph edges.
+          MuJoCo visualization of the recorded main run at 3&times; speed (gold: virtual leader, white links:
+          communication graph). Until 65&nbsp;s the robots add small excitation signals and record data; then the
+          weights are learned, and the largest position error falls from centimetres to a few millimetres.
         </p>
       </div>
     </section>
@@ -149,8 +151,8 @@
         <p class="section-lede">
           We cast distributed formation tracking as a stochastic zero-sum game and solve the resulting coupled
           stochastic HJI equations online with a critic-only integral reinforcement learning (IRL) scheme.
-          Historical data replace persistence-of-excitation requirements, and the controller does not need the
-          drift dynamics of the augmented multi-agent system.
+          Data are recorded in a finite excitation phase and replayed afterwards. The learning law does not need the
+          drift dynamics, and the feedforward uses only local information.
         </p>
       </div>
 
@@ -158,16 +160,18 @@
         <a href="./images/algorithm_diagram.svg" target="_blank" rel="noopener"
            title="Open the diagram at full size">
           <img src="./images/algorithm_diagram.svg"
-            alt="SIRL overview in three panels: (a) the per-agent online critic-only IRL / H-infinity control loop, (b) the critic regressor and history-stack construction, and (c) the model-free off-policy extension">
+            alt="SIRL overview in three panels: (a) the online critic-only IRL and H-infinity control loop of one robot, (b) the critic regressor and the recorded data, and (c) the model-free off-policy extension">
         </a>
         <figcaption>
           <strong>SIRL overview.</strong>
-          (a) Per-agent loop: the neighbourhood error drives a critic whose Bellman residual and replayed history
-          feed the adaptive law (eq. 35), producing the $H_\infty$ policy and the worst-case disturbance.
-          (b) The critic bases $\phi_i(\delta_i)$ are recorded into a fixed-size history stack $Z_i$, whose rank
-          condition replaces persistence of excitation.
-          (c) The model-free extension lumps the unknown $g_i,k_i$ into an enlarged parameter $\mathcal{Z}_i$;
-          the drift $f_{ei}$ and diffusion $\Sigma_i$ cancel against the Bellman identity and are never identified.
+          (a) Loop of robot $i$: its own errors and those of its neighbours, expressed in the heading frame of the
+          leader, drive a critic. The Bellman residual of the current window and of the recorded data feeds the
+          update law, which gives the $H_\infty$ policy and the worst-case disturbance.
+          (b) The regressor compensates the excitation signals. The rank of the recorded data is checked before the
+          weights change.
+          (c) The model-free extension absorbs the unknown $g_i,k_i$ into a larger parameter $\mathcal{Z}_i$; the
+          drift $f_{ei}$ and the diffusion $\Sigma_i$ cancel and are never identified. Equation numbers refer to the
+          manuscript.
           <em>Click to open full size.</em>
         </figcaption>
       </figure>
@@ -175,91 +179,61 @@
       <div class="card theorem-card">
         <p class="theorem-title"><i class="fas fa-shield-alt"></i> Theorem 1 (Mean-Square UUB)</p>
         <p>
-          Under the adaptive law (eq. 35) and the history-stack rank condition &mdash; with no further hypothesis
-          on the closed loop &mdash; the tracking error $\delta_i$ and critic-weight error $\tilde W_i$ are
-          ultimately uniformly bounded <em>in the mean-square sense</em>, with a bound that reduces exactly to the
-          deterministic pathwise result as $\Sigma_i \to 0$. The learned value, policy and worst-case disturbance
-          approach the Nash equilibrium to within a residual set &mdash;
-          $\mathbb{E}\|V_i^* - \hat V_i\|^2 < \epsilon_{V_i}$,
-          $\mathbb{E}\|u_i^* - \hat u_i\|^2 < \epsilon_{u_i}$,
-          $\mathbb{E}\|\vartheta_i^* - \hat\vartheta_i\|^2 < \epsilon_{\vartheta_i}$ &mdash; which shrinks as the
-          critic basis is refined, not as the noise vanishes.
+          Suppose that the data are recorded under an admissible initial policy, that they satisfy the rank condition,
+          and that the equilibrium value functions and running costs are comparable to quadratic functions of the
+          errors on a compact set $\Omega$. Then the tracking errors $\delta_i$ and the weight errors are uniformly
+          ultimately bounded <em>in the mean-square sense</em> until the state leaves $\Omega$, and the learned value
+          functions, policies and worst-case disturbances approach the equilibrium up to a residual set. The restriction
+          to $\Omega$ is necessary: with additive noise the state leaves every compact set eventually. The paper bounds the
+          probability of this event. The proof does not assume that the noise and the regressors are uncorrelated.
         </p>
       </div>
 
-      <div class="two-col-figures">
-        <figure>
-          <img src="./images/graph.jpg" alt="Communication graph">
-          <figcaption>Communication topology</figcaption>
-        </figure>
-        <figure>
-          <img src="./images/disturbance_rejection.jpg" alt="Disturbance rejection">
-          <figcaption>Disturbance rejection performance</figcaption>
-        </figure>
-      </div>
+      <figure class="paper-figure">
+        <img src="./images/trajectory.svg" alt="Communication graph, and paths of the leader and the three robots during the first leader period and after learning">
+        <figcaption>Communication graph, and paths during one leader period at the start of the run and after learning.
+          The triangles connect the three robots every 5&nbsp;s.</figcaption>
+      </figure>
     </section>
 
     <section id="results" class="section-pad content-grid site-section">
       <div class="section-heading">
         <p class="eyebrow">Results</p>
-        <h2>Accurate formation tracking under noise and adversarial disturbances.</h2>
+        <h2>Half the position error after one learning phase.</h2>
         <p class="section-lede">
-          The proposed SIRL controller achieves accurate formation tracking for wheeled mobile robots under
-          process noise and adversarial disturbances. Position and orientation errors converge, while critic
-          network weights remain bounded during online learning.
+          Three robots, process noise in every velocity channel, 120&nbsp;s. After learning, the mean position error is
+          1.9&nbsp;mm, compared with 4.1&nbsp;mm for the initial policy and 1.9&nbsp;mm for a benchmark that uses the
+          complete model. The errors do not converge to zero but stay in a small set, as the theory predicts.
         </p>
       </div>
 
-      <div class="gallery-grid">
-        <figure>
-          <img src="./images/ex.jpg" alt="Position error ex">
-          <figcaption>$e_x$ tracking error</figcaption>
+      <div class="figure-stack">
+        <figure class="paper-figure">
+          <img src="./images/error_norm.svg" alt="Position errors of the three robots in the main run, and mean position error after learning compared with the initial weights and the benchmark">
+          <figcaption>Position errors. (a) Main run; the dashed line at 65&nbsp;s marks the end of the excitation.
+            (b) After learning, compared with the initial weights and with the benchmark, for the same noise.</figcaption>
         </figure>
-        <figure>
-          <img src="./images/ey.jpg" alt="Position error ey">
-          <figcaption>$e_y$ tracking error</figcaption>
+        <figure class="paper-figure">
+          <img src="./images/states.svg" alt="Positions and headings of the leader and the robots, and neighbourhood errors">
+          <figcaption>Positions and headings of the leader and the robots (top), neighbourhood errors (bottom).</figcaption>
         </figure>
-        <figure>
-          <img src="./images/etheta.jpg" alt="Orientation error">
-          <figcaption>$e_\theta$ tracking error</figcaption>
+        <figure class="paper-figure">
+          <img src="./images/value_inputs.svg" alt="Estimated value functions, linear velocities and yaw rates">
+          <figcaption>Estimated value functions $\hat V_i$ and velocities $v_i$, $\omega_i$. The fluctuations before
+            65&nbsp;s are caused by the excitation signals.</figcaption>
         </figure>
-        <figure class="span-2">
-          <img src="./images/enorm.jpg" alt="Error norm">
-          <figcaption>Position-error norm</figcaption>
+        <figure class="paper-figure">
+          <img src="./images/noise_sensitivity.svg" alt="Average cost over the noise intensity, and change of the cost by learning for three excitation levels">
+          <figcaption>Process noise. (a) The average cost follows $\lambda_i=\lambda_{0,i}+c_i\sigma_\eta^2$, with $c_i$
+            computed from the closed-loop model and not fitted. (b) Change in cost by learning. Stronger noise needs
+            stronger excitation: with the nominal signals, learning fails from $\sigma_\eta=0.2$ on in some or all runs
+            (crosses: runs that lose the formation, out of eight).</figcaption>
         </figure>
-        <figure>
-          <img src="./images/noise_sensitivity.jpg" alt="Noise sensitivity">
-          <figcaption>Noise sensitivity analysis</figcaption>
-        </figure>
-        <figure>
-          <img src="./images/x.jpg" alt="x trajectories of leader and followers">
-          <figcaption>$x_i\ (i=1,2,3)$ and $x_0$</figcaption>
-        </figure>
-        <figure>
-          <img src="./images/y.jpg" alt="y trajectories of leader and followers">
-          <figcaption>$y_i\ (i=1,2,3)$ and $y_0$</figcaption>
-        </figure>
-        <figure>
-          <img src="./images/theta.jpg" alt="Heading trajectories of leader and followers">
-          <figcaption>$\theta_i\ (i=1,2,3)$ and $\theta_0$</figcaption>
-        </figure>
-        <figure>
-          <img src="./images/V.jpg" alt="Estimated value functions">
-          <figcaption>Estimated value functions $\hat V_i$</figcaption>
-        </figure>
-        <figure>
-          <img src="./images/vi.jpg" alt="Linear velocity control input">
-          <figcaption>Control input $v_i$</figcaption>
-        </figure>
-        <figure>
-          <img src="./images/omegai.jpg" alt="Angular velocity control input">
-          <figcaption>Control input $\omega_i$</figcaption>
-        </figure>
-        <figure class="span-3">
-          <img src="./images/disturbance.jpg" alt="Estimated worst-case disturbance policy">
-          <figcaption>Estimated worst-case disturbance policy $\hat\vartheta_i$, dynamic-channel component.
-            Left: full horizon, dominated by the exploration signal over $[0,5]\,$s. Right: the settled
-            post-excitation behaviour.</figcaption>
+        <figure class="paper-figure">
+          <img src="./images/disturbance_rejection.svg" alt="External disturbance, mean position error with and without it, and incremental energy ratio over frequency">
+          <figcaption>External disturbance after learning. The mean position error rises from 2.1 to 5.4&nbsp;mm and
+            stays bounded. The additional output energy per disturbance energy is at most $1.8\times10^{-4}$, far below
+            $\gamma^2=1$.</figcaption>
         </figure>
       </div>
     </section>
@@ -267,93 +241,66 @@
     <section id="learning" class="section-pad content-grid site-section">
       <div class="section-heading">
         <p class="eyebrow">Online Critic Learning</p>
-        <h2>Critic weights converge online &mdash; no persistence of excitation required.</h2>
+        <h2>A finite excitation phase, and a critic that sees the neighbours.</h2>
         <p class="section-lede">
-          Critic neural-network weights converge online using historical data, without requiring persistence of
-          excitation. Ablation studies quantify the contribution of the reinforcement learning component.
+          The robots record 600 windows of data between 5 and 65&nbsp;s. Then the excitation stops, the data are checked,
+          and the weights cover 95% of the distance to their final values within 3.7 to 6.3&nbsp;s.
         </p>
       </div>
 
-      <div class="gallery-grid">
-        <figure>
-          <img src="./images/W1.jpg" alt="Critic weights W1">
-          <figcaption>Critic weights $W_1$</figcaption>
-        </figure>
-        <figure>
-          <img src="./images/W2.jpg" alt="Critic weights W2">
-          <figcaption>Critic weights $W_2$</figcaption>
-        </figure>
-        <figure>
-          <img src="./images/W3.jpg" alt="Critic weights W3">
-          <figcaption>Critic weights $W_3$</figcaption>
-        </figure>
-        <figure class="span-3">
-          <img src="./images/ablation.jpg" alt="Ablation study">
-          <figcaption>Ablation: contribution of the RL component</figcaption>
+      <div class="figure-stack">
+        <figure class="paper-figure">
+          <img src="./images/learning.svg" alt="Critic weights of the three robots during learning, and relative residual of the recorded data">
+          <figcaption>(a)&ndash;(c) Critic weights during learning. Coloured: products that contain a component of the own
+            error; grey: products of neighbour errors. (d) Relative residual of the recorded data.</figcaption>
         </figure>
       </div>
 
       <div class="card table-card">
         <p style="text-align:center; color: var(--muted); margin: 0 0 1rem;">
-          Disabling each component in turn, with topology, reference, noise realisation, and seed held fixed
-          (mean position-error norm $\bar{\|\delta\|}$ over $t>25\,$s; cost
-          $J=\sum_i\int_5^{50}(e_i^TQ_ie_i+u_i^{rT}R_{ii}u_i^r)\,dt$):
+          One component removed or replaced at a time. Average cost $\sum_i J_i$ and mean position error from 80 to
+          120&nbsp;s; mean and standard deviation of the runs that keep the formation, the same eight random seeds for
+          all variants.
         </p>
         <table>
           <thead>
             <tr>
               <th>Variant</th>
-              <th>Cost $J$</th>
-              <th>$\bar{\|\delta\|}$ (m)</th>
+              <th>Cost ($10^{-4}$)</th>
+              <th>Position error (mm)</th>
+              <th>Failed runs</th>
             </tr>
           </thead>
           <tbody>
-            <tr class="highlight-row">
-              <td>Proposed (full)</td>
-              <td>4.38</td>
-              <td>0.026</td>
-            </tr>
-            <tr>
-              <td>Without Bellman-residual / replay terms</td>
-              <td>4.49</td>
-              <td>0.025</td>
-            </tr>
-            <tr>
-              <td>Without stabilizing term $\xi_i\Theta_i$</td>
-              <td class="diverge">diverges</td>
-              <td>&mdash;</td>
-            </tr>
-            <tr>
-              <td>Critic weights frozen at $\hat W_i(0)$</td>
-              <td class="diverge">diverges</td>
-              <td>&mdash;</td>
-            </tr>
-            <tr>
-              <td>Without learned policy $u_i^r$</td>
-              <td class="diverge">$1.5\times10^{8}$</td>
-              <td class="diverge">14.11</td>
-            </tr>
+            <tr><td>Initial weights, no learning</td><td>6.60 &plusmn; 0.08</td><td>4.06 &plusmn; 0.11</td><td>0/8</td></tr>
+            <tr class="highlight-row"><td>Proposed</td><td>5.22 &plusmn; 0.06</td><td>2.04 &plusmn; 0.14</td><td>0/8</td></tr>
+            <tr><td>Without experience replay</td><td>6.62 &plusmn; 0.07</td><td>4.11 &plusmn; 0.11</td><td>0/8</td></tr>
+            <tr><td>Critic of the own error only</td><td>7.24 &plusmn; 1.02</td><td>4.80 &plusmn; 1.18</td><td class="diverge">3/8</td></tr>
+            <tr><td>Critic without the leader yaw-rate factors</td><td>5.29 &plusmn; 0.07</td><td>2.27 &plusmn; 0.15</td><td>0/8</td></tr>
+            <tr><td>With an additional stabilizing term</td><td>5.48 &plusmn; 0.06</td><td>2.08 &plusmn; 0.18</td><td>0/8</td></tr>
+            <tr><td>Feedforward only, no learned policy</td><td>&mdash;</td><td>&mdash;</td><td class="diverge">8/8</td></tr>
+            <tr><td>Benchmark (complete model)</td><td>5.13 &plusmn; 0.06</td><td>1.91 &plusmn; 0.03</td><td>0/8</td></tr>
           </tbody>
         </table>
       </div>
       <p class="table-note">
-        The model-based feedforward alone cannot stabilise the formation (error grows past 14&nbsp;m without the
-        learned policy); the stabilizing term is what keeps the closed loop out of the divergent region; and the
-        Bellman-residual / experience-replay terms lower the cost by a further $\sim$2.4% at equal tracking
-        accuracy.
+        Learning lowers the average cost by 21.0% (19.5&ndash;22.4% in the paired runs) and ends 1.8% above the benchmark.
+        The learned policy is not better in every respect: the index rates the long-run behaviour, and if the learned
+        weights are used from the large initial errors on, the average cost of the first 40&nbsp;s is 0.16&ndash;0.18
+        instead of 0.13. All results are simulations without actuator limits.
       </p>
 
       <div class="overview-video-wrap">
         <div class="video-frame">
-          <video muted loop playsinline controls>
+          <video muted loop playsinline controls preload="metadata">
             <source src="./static/videos/ablation_demo.mp4" type="video/mp4">
             Your browser does not support the video tag.
           </video>
         </div>
         <p class="video-caption">
-          Full critic-only IRL (left) versus the fixed feedforward alone, learned policy $u_i^r$ switched off
-          (right). This lightweight demo plant carries safety caps that prevent outright divergence, so what is
-          visible is the milder form of the same effect: a looser, laggier formation without the learned policy.
+          Why the critic needs the neighbours: recorded runs with the same random seed, 50 to 120&nbsp;s at 2&times;
+          speed. With the neighbour errors (left) the formation tightens to millimetres. With a critic of the own error
+          only (right), this is one of the three runs out of eight in which the learned policy loses the formation.
         </p>
       </div>
     </section>
@@ -361,63 +308,57 @@
     <section id="modelfree" class="section-pad content-grid site-section">
       <div class="section-heading">
         <p class="eyebrow">Model-Free Extension</p>
-        <h2>The same algorithm, run with no model at all.</h2>
+        <h2>The same update law, without a model of the robots.</h2>
         <p class="section-lede">
-          Reading the stationarity conditions backwards lumps the unknown products $\nabla V_i^Tg_i$ and
-          $\nabla V_i^Tk_i$ into the agent's own policies; the graphical-game cross terms $\nabla V_i^Tg_j$ are
-          identified from data. The learning mechanism &mdash; residual, history stack, adaptive law &mdash; is
-          untouched.
+          The stationarity conditions, read backwards, express the unknown products of the value gradient and the input
+          channels by the policy of the robot itself. The coupling to the neighbours is identified from data. Residual,
+          recorded data and update law stay the same. The feedforward term remains model-based.
         </p>
       </div>
 
       <div class="overview-cards">
         <article class="card">
           <span class="card-icon" style="background: linear-gradient(135deg,#c07a1e,#e0aa5c);"><i class="fas fa-unlink"></i></span>
-          <h3>Nothing About the Plant Is Known</h3>
-          <p>Not just the drift $f_{ei}$ &mdash; the input channels $g_i,k_i$ and the diffusion $\Sigma_i$ are
-            unknown too, and no diffusion parameter is ever identified.</p>
+          <h3>No Model in the Learning Law</h3>
+          <p>The learning law receives neither the drift $f_{ei}$ nor the input channels $g_i,k_i$ nor the diffusion
+            $\Sigma_i$.</p>
         </article>
         <article class="card">
           <span class="card-icon" style="background: linear-gradient(135deg,#1e8a72,#4fc2a3);"><i class="fas fa-check-double"></i></span>
-          <h3>Exact, Not Approximate</h3>
-          <p>The lumping matches the model-based regressor to $\sim\!10^{-15}$ window by window &mdash; exact,
-            not an approximation licensed by small residuals.</p>
+          <h3>Algebraically Exact</h3>
+          <p>For the same critic, the model-free and the model-based regressor agree in all windows up to
+            $6.4\times10^{-14}$.</p>
         </article>
         <article class="card">
           <span class="card-icon" style="background: linear-gradient(135deg,#2f6fb0,#4fb3d9);"><i class="fas fa-bolt"></i></span>
-          <h3>Cheaper, Despite More Parameters</h3>
-          <p>$0.89\,$ms per step against $1.72$&ndash;$1.81\,$ms model-based, while carrying up to $255$
-            parameters versus $15$: the extra parameters cost less than the matrix triples they replace.</p>
+          <h3>Fast Enough Online</h3>
+          <p>0.34&nbsp;ms per 10&nbsp;ms control period for all three robots together, with up to 436 parameters. The
+            model-based scheme needs 0.19&nbsp;ms.</p>
         </article>
         <article class="card">
-          <span class="card-icon" style="background: linear-gradient(135deg,#7b4fb0,#b083e0);"><i class="fas fa-shield-alt"></i></span>
-          <h3>Same Guarantee, Still Learning</h3>
-          <p>Theorem 1 carries over unchanged (Corollary 1), and online adaptation still cuts closed-loop cost
-            by $19\%$ against a frozen initialization &mdash; with no model at all.</p>
+          <span class="card-icon" style="background: linear-gradient(135deg,#7b4fb0,#b083e0);"><i class="fas fa-chart-line"></i></span>
+          <h3>18.6% Lower Cost</h3>
+          <p>Compared with the initial policy, over eight runs without a failure. The distance to the benchmark is
+            4.9%.</p>
         </article>
       </div>
 
-      <div class="gallery-grid">
-        <figure class="span-3">
-          <img src="./images/modelfree.jpg"
-            alt="Normalised singular-value spectra of the model-free regressor for the three agents, comparing independent exploration, shared exploration, and the model-based regressor">
+      <div class="figure-stack">
+        <figure class="paper-figure">
+          <img src="./images/modelfree_spectrum.svg" alt="Normalized singular values of the recorded regressors for the three robots">
           <figcaption>
-            <strong>The rank condition is attainable &mdash; but demands independent excitation.</strong>
-            Singular-value spectra of $\Lambda_i$ ($\dim(\mathcal{Z}_i)=95,255,175$) against the 15-dimensional
-            model-based $\Delta\phi_i$. Solid: independent exploration reaches full rank exactly. Dashed: probing
-            the disturbance channel with a scaled copy of the control probe &mdash; the natural shortcut &mdash;
-            fails the rank condition no matter how long the run.
+            <strong>The rank condition is attainable, but it needs independent excitation signals.</strong>
+            Singular values of the recorded regressors with $\dim(\mathcal{Z}_i)=51,436,196$ parameters. If the
+            disturbance channels are excited with copies of the torque signals, the rank condition fails, and a longer
+            recording does not help.
           </figcaption>
         </figure>
-        <figure class="span-3">
-          <img src="./images/modelfree_closedloop.jpg"
-            alt="Online closed-loop run of the model-free algorithm: formation tracking error, model-free parameter norm, and learned actor output">
+        <figure class="paper-figure">
+          <img src="./images/modelfree_closedloop.svg" alt="Online run of the model-free algorithm: position errors, distance of the parameters from their final values, and accumulated cost">
           <figcaption>
-            <strong>Online closed-loop run with $f_{ei},g_i,k_i,\Sigma_i$ all unknown.</strong>
-            Left: tracking error, settling to the centimetre scale after exploration is withdrawn at $25\,$s.
-            Centre: $\|\mathcal{Z}_i\|$, still rising for agent 2 (coupled to both neighbours) &mdash; the
-            signature of ultimate boundedness under a finite basis, not convergence. Right: the learned actor
-            output $\hat u_i$.
+            <strong>Online run without a model in the learning law.</strong>
+            (a) Position errors; the excitation ends at 105&nbsp;s. (b) Distance of the parameters from their final
+            values. (c) Accumulated cost after learning compared with the initial policy for the same noise.
           </figcaption>
         </figure>
       </div>
@@ -430,17 +371,15 @@
           </video>
         </div>
         <p class="video-caption">
-          The model-free run of Algorithm 2, with $f_{ei},g_i,k_i,\Sigma_i$ all unavailable to the learner. The
-          unruly opening is the independent exploration the rank condition demands, not instability; probes are
-          withdrawn at $25\,$s, after which the error settles to $0.014$, $0.009$ and $0.006\,$m at $50\,$s.
+          Recorded run of the model-free algorithm at 4&times; speed. The larger number of parameters requires stronger
+          and longer excitation, which is visible as motion of the robots until 105&nbsp;s. After learning, the errors
+          are a few millimetres.
         </p>
       </div>
 
       <p class="table-note">
-        One caveat worth stating: the actor bases must depend on the measured configuration, not the
-        neighbourhood error alone. For a nonholonomic vehicle the ideal actor carries the heading through
-        $S(\theta_i)$, so the default basis in $\delta_i$ alone leaves relative errors of $24.1\%$, $29.3\%$
-        and $17.3\%$.
+        The amount of data is the critical point. With an excitation phase of 65 instead of 105&nbsp;s, there are only 600
+        windows for the 436 parameters of robot&nbsp;2, and two of eight runs lose the formation.
       </p>
     </section>
 

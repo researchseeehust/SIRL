@@ -1,25 +1,23 @@
 #!/usr/bin/env python3
 """Generates images/hero_overview.svg - the figure at the top of the page.
 
-Geometry is reconstructed from the paper rather than traced from a render:
+All positions are read from the main run of the paper's simulation code (results/main.npz:
+t, p (n,3,3), p0 (n,3)). Shown are the first 50 s of the run, in which the robots assemble while the
+excitation signals are on, and the shape of the formation at five times, the last ones after learning.
 
-  leader      x0(t)=0.1+0.3t, y0(t)=-0.6+sin(pi t/10)      (Sec. Results)
   offsets     p_i = p_0 - Delta_i, Delta = [0,-.5],[.5,-1],[-.5,-1]
-  starts      q1=[.5,-.5]  q2=[-.5,-.5]  q3=[1,-.5]  q0=[.1,-.6]
   graph       0->1, 1->2, 1->3, 3->2                       (Fig. communication graph)
-
-The follower transient is a fitted envelope, not logged data: the error holds
-through the first ~3 s while the nonholonomic vehicles align, then decays so the
-snapshot positions land where Fig. "quy dao" puts them (converged by ~25 s, agent 2
-slowest), settling into the documented 0.00-0.05 m residual band.
 
 Axes are equal-scale on purpose - a formation figure that stretches one axis
 misreports the shape it exists to show.
 
-Run:  python3 tools/gen_hero.py
+Run:  python3 tools/gen_hero.py <main.npz>
 """
 import math
 import pathlib
+import sys
+
+import numpy as np
 
 # -- palette: slots 1-3 of the data-viz reference palette (validated all-pairs,
 # light mode, white surface: worst normal dE 24.0, worst CVD dE 9.2). The leader
@@ -27,16 +25,15 @@ import pathlib
 # neutral ink plus a dash pattern.
 INK, MUTED, GRID = "#10182a", "#5b667a", "#e6ecf3"
 LEADER = "#10182a"
-SERIES = {1: "#2a78d6", 2: "#eb6834", 3: "#1baf7a"}
+SERIES = {1: "#257de0", 2: "#f47230", 3: "#00b894"}      # as in the figures of the paper
 
 OFFSET = {1: (0.0, 0.5), 2: (-0.5, 1.0), 3: (0.5, 1.0)}
-START = {1: (0.5, -0.5), 2: (-0.5, -0.5), 3: (1.0, -0.5)}
-TAU = {1: 9.5, 2: 11.0, 3: 8.5}          # agent 2 is the slow one (coupled to both)
-HOLD, SHAPE_P = 3.0, 1.386               # alignment delay, envelope exponent
-RESID = {1: (0.025, 0.7), 2: (0.030, 2.1), 3: (0.022, 4.0)}   # amp (m), phase
 EDGES = [(0, 1), (1, 2), (1, 3), (3, 2)]
 SNAPS = [5, 15, 25, 35]
 T_END = 50.0
+STRIP = [0, 5, 20, 65, 120]
+LABEL = {0: 'start', 5: 'assembling', 20: 'excitation on', 65: 'excitation ends', 120: 'learned policy'}
+RUN = np.load(sys.argv[1])
 
 # -- plot frame (equal scale on both axes) -------------------------------------
 PPM = 66.0
@@ -48,7 +45,7 @@ PW, PH = (XMAX - XMIN) * PPM, (YMAX - YMIN) * PPM
 # -- formation strip: the same snapshots, drawn leader-relative and magnified,
 # because the deviations that matter (metres early, centimetres late) are
 # invisible at the scale the whole 15 m run has to be drawn at.
-STRIP_T = SNAPS + [int(T_END)]
+STRIP_T = STRIP
 STRIP_PPM, STRIP_R = 48.0, 1.30          # px/m inside a glyph, half-extent (m)
 GLYPH = 2 * STRIP_R * STRIP_PPM
 STRIP_TOP, STRIP_LAB = 30, 26
@@ -57,19 +54,15 @@ H = MT + PH + MB + STRIP_TOP + GLYPH + STRIP_LAB
 
 
 def leader(t):
-    return 0.1 + 0.3 * t, -0.6 + math.sin(math.pi * t / 10.0)
+    return tuple(float(np.interp(t, RUN["t"], RUN["p0"][:, c])) for c in (0, 1))
 
 
 def agent(i, t):
-    lx, ly = leader(t)
-    ox, oy = OFFSET[i]
-    tx, ty = lx + ox, ly + oy
-    sx, sy = START[i]
-    e0x, e0y = sx - (0.1 + ox), sy - (-0.6 + oy)
-    k = math.exp(-((max(0.0, t - HOLD) / TAU[i]) ** SHAPE_P))
-    amp, ph = RESID[i]
-    wob = amp * math.sin(0.9 * t + ph) * (1.0 - k)
-    return tx + e0x * k, ty + e0y * k + wob
+    return tuple(float(np.interp(t, RUN["t"], RUN["p"][:, i - 1, c])) for c in (0, 1))
+
+
+def error(t):
+    return max(math.hypot(agent(i, t)[0] - leader(t)[0] - OFFSET[i][0], agent(i, t)[1] - leader(t)[1] - OFFSET[i][1]) for i in (1, 2, 3))
 
 
 def pos(which, t):
@@ -98,7 +91,7 @@ def main():
         f'width="{W:.0f}" height="{H:.0f}" font-family="Google Sans, Inter, system-ui, '
         f'Helvetica, Arial, sans-serif" role="img" aria-labelledby="ttl">')
     add('<title id="ttl">Three wheeled mobile robots converge to a rigid formation '
-        'while tracking a serpentine virtual leader over 50 seconds.</title>')
+        'while tracking a serpentine virtual leader. Recorded data of the main simulation run.</title>')
     add(f'<rect width="{W:.0f}" height="{H:.0f}" fill="#ffffff"/>')
 
     # -- grid: recessive, 2 m major ------------------------------------------
@@ -206,7 +199,7 @@ def main():
             f'H {lab_x - 12:.1f}" fill="none" stroke="{c}" stroke-width="1.5" '
             f'stroke-opacity=".45" stroke-linejoin="round"/>')
         add(f'<circle cx="{lab_x - 7:.1f}" cy="{ly - 4:.1f}" r="3.6" fill="{c}"/>')
-        name = "Leader" if i == 0 else f"Agent {i}"
+        name = "Leader" if i == 0 else f"Robot {i}"
         add(f'<text x="{lab_x + 1:.1f}" y="{ly:.1f}" font-size="12.5" font-weight="650" '
             f'fill="{INK}">{name}</text>')
 
@@ -216,11 +209,11 @@ def main():
     add(f'<line x1="{lx}" y1="{MT - 18}" x2="{lx + 22}" y2="{MT - 18}" stroke="{LEADER}" '
         f'stroke-width="2" stroke-opacity=".55" stroke-dasharray="7 5"/>')
     add(f'<text x="{lx + 28}" y="{MT - 14}">Virtual leader (reference)</text>')
-    lx += 178
+    lx += 196
     for i in (1, 2, 3):
         add(f'<line x1="{lx}" y1="{MT - 18}" x2="{lx + 22}" y2="{MT - 18}" '
             f'stroke="{SERIES[i]}" stroke-width="2"/>')
-        add(f'<text x="{lx + 28}" y="{MT - 14}">Agent {i}</text>')
+        add(f'<text x="{lx + 28}" y="{MT - 14}">Robot {i}</text>')
         lx += 96
     add(f'<line x1="{lx}" y1="{MT - 18}" x2="{lx + 22}" y2="{MT - 18}" stroke="{MUTED}" '
         f'stroke-width="1.1" stroke-opacity=".45" stroke-dasharray="3 3"/>')
@@ -228,7 +221,7 @@ def main():
     add('</g>')
 
     # -- formation strip ------------------------------------------------------
-    # Same snapshots, leader-relative and magnified ~2.3x, each against the
+    # Leader-relative and magnified, each against the
     # target shape: what the main panel cannot show is a centimetre error at
     # 15 m scale, and that is exactly the quantity converging.
     sy0 = MT + PH + MB + STRIP_TOP
@@ -236,7 +229,7 @@ def main():
         f'y2="{sy0 - STRIP_TOP + 10:.1f}" stroke="{GRID}" stroke-width="1"/>')
     add(f'<text x="{ML}" y="{sy0 - 6:.1f}" font-size="12" font-weight="700" '
         f'fill="{MUTED}">Formation shape, leader-relative '
-        f'<tspan font-weight="450">(dashed = target; magnified)</tspan></text>')
+        f'<tspan font-weight="450">(dashed = target; magnified; in brackets: largest distance of a robot from its place)</tspan></text>')
 
     n = len(STRIP_T)
     step = PW / n
@@ -244,7 +237,7 @@ def main():
         cx = ML + step * (k + 0.5)
         cy = sy0 + GLYPH / 2 + 6
         lx0, ly0 = pos(0, ts)
-        final = ts == int(T_END)
+        final = ts == STRIP_T[-1]
         add(f'<rect x="{cx - GLYPH / 2:.1f}" y="{sy0:.1f}" width="{GLYPH:.1f}" '
             f'height="{GLYPH:.1f}" rx="16" fill="{"#eef5ff" if final else "#f6f9fc"}" '
             f'stroke="{"#cfe0f5" if final else GRID}" stroke-width="1"/>')
@@ -277,21 +270,18 @@ def main():
                 f'stroke="#ffffff" stroke-width="1.6"/>')
         add(f'<text x="{cx:.1f}" y="{sy0 + GLYPH + STRIP_LAB - 8:.1f}" '
             f'text-anchor="middle" font-size="12" font-weight="700" '
-            f'fill="{INK if ts == int(T_END) else MUTED}">{ts} s</text>')
+            f'fill="{INK if final else MUTED}">{ts} s: {LABEL[ts]}'
+            f'<tspan font-weight="450"> ({error(ts) * 1000:.0f} mm)</tspan></text>')
 
     add('</svg>')
 
     out = pathlib.Path(__file__).resolve().parent.parent / "images" / "hero_overview.svg"
     out.write_text("\n".join(o), encoding="utf-8")
 
-    # -- geometry assertions: the figure must not quietly drift off the paper --
-    assert abs(leader(50)[0] - 15.1) < 1e-9 and abs(leader(50)[1] + 0.6) < 1e-9
-    for i in (1, 2, 3):
-        ex, ey = agent(i, T_END)
-        tx = leader(50)[0] + OFFSET[i][0]
-        ty = leader(50)[1] + OFFSET[i][1]
-        assert math.hypot(ex - tx, ey - ty) < 0.05, f"agent {i} outside residual band"
-        assert math.hypot(*[a - b for a, b in zip(agent(i, 0.0), START[i])]) < 1e-9
+    # -- the drawn run must be the scenario of the paper ---------------------
+    for t in (0., 17., 50.):
+        assert math.dist(leader(t), (.1 + .3 * t, -.6 + math.sin(math.pi * t / 10))) < 5e-3
+    assert error(120.) < .01, "the learned policy does not hold the formation"
     print(f"wrote {out}  ({W:.0f}x{H:.0f}, {PPM:g} px/m, equal aspect)")
 
 

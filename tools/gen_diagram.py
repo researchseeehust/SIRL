@@ -10,7 +10,7 @@ covers every glyph used here and is wider than Arial, so every box errs large.
 Run:  python3 tools/gen_diagram.py [--preview out.png]
 It also renders an optional PNG proof and asserts the geometry is sane.
 """
-import re, sys, html, unicodedata
+import re, sys, html, pathlib, unicodedata
 from PIL import Image, ImageDraw, ImageFont
 
 REG = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
@@ -237,23 +237,23 @@ def to_png(sc, path):
 
 # =========================================================== the diagram ====
 A1 = [("leader", "Virtual leader + graph G",
-       ["q_{0}(t),  η_{0}(t)", "neighbours j ∈ ℕ_{i},  link b_{i}"], None),
-      ("error", "Neighbourhood error",
-       ["δ_{i} = [δ_{pi} ; δ_{ηi}] ∈ ℝ^{5}"], None),
+       ["q_{0}(t),  η_{0}(t)", "neighbours j ∈ ℕ_{i},  link b_{i}", "velocity estimate v̂_{i}, eq. (11)"], None),
+      ("error", "Errors in the leader frame",
+       ["own error ζ_{i} ∈ ℝ^{5}", "s_{i} = [ζ_{i} ; ζ_{j}, j ∈ ℕ_{i}]", "eq. (16)"], None),
       ("critic", "Critic NN",
-       ["φ_{i}(δ_{i}) ∈ ℝ^{15},  ∇φ_{i}", "quadratic bases, eq. (25)"], "detail in (b)"),
+       ["V̂_{i} = Ŵ_{i}^{T} φ_{i}(s_{i}, t)", "quadratic basis, eq. (77)"], "detail in (b)"),
       ("bellman", "IRL Bellman residual Ψ_{i}",
-       ["Ψ_{i} = Δφ_{i}^{T} Ŵ_{i} + ϱ_{i}", "T-window + experience replay"], None)]
+       ["Ψ_{i} = Λ_{i}^{T} *{Z}_{i} + ϱ_{i}", "*{Z}_{i}: weights Ŵ_{i} and average cost", "current window + recorded data"], None)]
 A2 = [("plant", "WMR plant",
-       ["ṗ_{i} = H_{i}(p_{i}) η_{i}", "driven by û_{i}, ϑ̂_{i}, Itô noise"], None),
-      ("policy", "H∞ policy",
-       ["û_{i}   eq. (32)", "ϑ̂_{i}   eq. (33)"], None),
-      ("adapt", "Adaptive law",
-       ["dŴ_{i}/dt = −α_{i}(⋯)Ψ_{i} + ξ_{i}Θ_{i}", "eq. (35)"], "model-free in (c)")]
-B1 = [("critic", "φ_{i}(δ_{i})", ["quadratic bases, eq. (25)"], None),
-      ("critic", "Δφ_{i}(t)", ["φ_{i}(t) − φ_{i}(t−T)"], None)]
-C1 = [("policy", "Behaviour signal", ["u_{j} = û_{j} + e_{j}", "bounded probe e_{j}"], None),
-      ("adapt", "Target policy", ["û_{j},  ϑ̂_{j}", "actor NN, current weights"], None)]
+       ["pose driven by the actual velocity", "eq. (5), with Itô noise"], None),
+      ("policy", "H∞ policy + feedforward",
+       ["û_{i}, ϑ̂_{i} :  eq. (42), (43)", "local feedforward, eq. (9)–(10)"], None),
+      ("adapt", "Update law, eq. (46)",
+       ["d*{Z}_{i}/dt = −α_{i} *{S}_{i} [ current + recorded ]", "gain *{S}_{i} from the data, eq. (47)"], "model-free in (c)")]
+B1 = [("critic", "φ_{i}(s_{i}, t)", ["L_{i} = 15, 120, 55 terms"], None),
+      ("critic", "Λ_{i}(t),  eq. (44)", ["Δφ_{i} minus the excitation;  −T"], None)]
+C1 = [("policy", "Behaviour signals", ["u_{j} = û_{j} + ũ_{j}", "independent excitation"], None),
+      ("adapt", "Target policies", ["û_{j},  ϑ̂_{j}", "actor NN, current weights"], None)]
 
 def sizes(specs): return [box_size(t, l, g) for (_, t, l, g) in specs]
 
@@ -293,7 +293,7 @@ def build():
     py = ay + PAH + 30
 
     sc = Scene(int(W), 10)
-    sc.panel(ax, ay, PAW, PAH, "(a)  Per-agent online critic-only IRL / H∞ control loop")
+    sc.panel(ax, ay, PAW, PAH, "(a)  Online critic-only IRL / H∞ control loop of robot i")
 
     r1 = []
     for (k, t, l, g), (w, _), c in zip(A1, s1, cent):
@@ -306,7 +306,7 @@ def build():
     for a, b in zip(r1, r1[1:]):
         sc.path(f"M {a[0]+a[2]:.1f} {ymid1:.1f} L {b[0]-7:.1f} {ymid1:.1f}")
 
-    nb = "neighbour data:   δ_{j}, ∇φ_{j} → Θ_{i}       û_{j}, ϑ̂_{j} → ϱ_{i}"
+    nb = "neighbour data:   ζ_{j} → s_{i}  and  û_{j}, ϑ̂_{j} → ϱ_{i}, Λ_{i}"
     nw = measure(nb, NOTE_FS) + 52
     sc.panel(cent[3] - nw / 2, chip_y, nw, chip_h, dashed=True)
     sc.note(cent[3], chip_y + 24, nb, MUTED, NOTE_FS, "middle")
@@ -314,9 +314,9 @@ def build():
             "#7a8494", "5,4", 1.8)
 
     sc.path(f"M {cent[3]:.1f} {r1y+h1:.1f} L {cent[3]:.1f} {r2y-7:.1f}")
-    sc.flag(cent[3] + 104, (r1y + h1 + r2y) / 2, "Ψ_{i},  history stack Z_{i}")
+    sc.flag(cent[3] + 104, (r1y + h1 + r2y) / 2, "Ψ_{i},  recorded data Z_{i}")
 
-    for a, b, lab in ((r2[2], r2[1], "Ŵ_{i}"), (r2[1], r2[0], "û_{i}, ϑ̂_{i}")):
+    for a, b, lab in ((r2[2], r2[1], "*{Z}_{i}"), (r2[1], r2[0], "û_{i}, ϑ̂_{i}")):
         sc.path(f"M {a[0]:.1f} {ymid2:.1f} L {b[0]+b[2]+7:.1f} {ymid2:.1f}")
         sc.flag((a[0] + b[0] + b[2]) / 2, ymid2 - 20, lab)
 
@@ -333,17 +333,17 @@ def build():
         sc.box(x, rby, w, hb, k, t, l, g); rb.append((x, rby, w, hb)); x += w + gb
     sc.path(f"M {rb[0][0]+rb[0][2]:.1f} {rby+hb/2:.1f} L {rb[1][0]-7:.1f} {rby+hb/2:.1f}")
 
-    hs_t = "History stack  Z_{i}"
-    hs_l = ["Z_{i} = { Δφ̄_{i}^{1}, …, Δφ̄_{i}^{l} },   rank(Z_{i}) = L = 15",
-            "l = 20 > L stored samples", "replaces persistence of excitation"]
+    hs_t = "Recorded data  Z_{i}"
+    hs_l = ["Z_{i} = [ Λ_{i}(t_{1}), …, Λ_{i}(t_{l}) ],   rank(Z_{i}) = L_{i} + 1",
+            "l = 600 windows of 0.1 s, recorded from 5 to 65 s", "a finite excitation phase replaces persistent excitation"]
     hw, hh = box_size(hs_t, hs_l); hw = max(hw, pw - 72)
     hy = rby + hb + 62
     sc.path(f"M {rb[1][0]+rb[1][2]/2:.1f} {rby+hb:.1f} L {rb[1][0]+rb[1][2]/2:.1f} {hy-7:.1f}")
     sc.note(rb[1][0] + rb[1][2] / 2 + 12, hy - 26, "recorded", MUTED, 12, "start")
     sc.box(bx + (pw - hw) / 2, hy, hw, hh, "bellman", hs_t, hs_l)
     nb_y = hy + hh + 34
-    sc.note(bx + (pw - hw) / 2, nb_y, "Checkable on the recorded data — not an a-priori", MUTED)
-    sc.note(bx + (pw - hw) / 2, nb_y + 20, "requirement on the trajectory.", MUTED)
+    sc.note(bx + (pw - hw) / 2, nb_y, "The rank is checked on the recorded data before", MUTED)
+    sc.note(bx + (pw - hw) / 2, nb_y + 20, "the weights are allowed to change.", MUTED)
 
     # --- panel (c)
     scz = sizes(C1); gc = 44
@@ -355,8 +355,8 @@ def build():
         sc.box(x, rcy, w, hc, k, t, l, g); rc.append((x, rcy, w, hc)); x += w + gc
 
     ob_t = "Off-policy Bellman equation"
-    ob_l = ["Λ_{i}(t)^{T} *{Z}_{i} + ϱ_{i}(t) = ε_{Bi}(t)    eq. (48)",
-            "g_{i}, k_{i} lumped into *{Z}_{i}", "drift f_{ei} and diffusion Σ_{i} cancel"]
+    ob_l = ["Λ_{i}(t)^{T} *{Z}_{i} + ϱ_{i}(t) = ε_{Bi}(t)    eq. (55), (58)",
+            "g_{i}, k_{i} lumped into *{Z}_{i}: 51, 436, 196 parameters", "drift f_{ei} and diffusion Σ_{i} cancel"]
     ow, oh = box_size(ob_t, ob_l); ow = max(ow, pw - 96)
     oy = rcy + hc + 62
     ox = cx_ + (pw - ow) / 2
@@ -366,18 +366,18 @@ def build():
                 f"{tx:.1f} {oy-26:.1f}, {tx:.1f} {oy-7:.1f}")
     sc.box(ox, oy, ow, oh, "bellman", ob_t, ob_l)
 
-    mf_t = "Model-free residual  Ψ_{i}^{mf}"
-    mf_l = ["drop-in inside the same adaptive law, eq. (35)"]
+    mf_t = "Model-free residual  Ψ_{i}"
+    mf_l = ["used in the same update law, eq. (46)"]
     mw, mh = box_size(mf_t, mf_l); mw = max(mw, ow - 90)
     my = oy + oh + 54
     sc.path(f"M {ox+ow/2:.1f} {oy+oh:.1f} L {ox+ow/2:.1f} {my-7:.1f}")
     sc.box(cx_ + (pw - mw) / 2, my, mw, mh, "plant", mf_t, mf_l)
 
     ph = max(nb_y + 20, my + mh) + 34 - py
-    sc.panel(bx, py, pw, ph, "(b)  Critic regressor & history stack",
-             "expands the Critic NN → residual path of (a)")
+    sc.panel(bx, py, pw, ph, "(b)  Critic regressor & recorded data",
+             "expands the path from the critic to the residual in (a)")
     sc.panel(cx_, py, pw, ph, "(c)  Model-free off-policy extension",
-             "swaps Δφ_{i} → Λ_{i},  Ŵ_{i} → *{Z}_{i},  Θ_{i} → Θ_{i}^{mf}  in eq. (35)")
+             "changes the contents of Λ_{i} and *{Z}_{i}, not the update law")
     sc.h = int(py + ph + 24)
     return sc
 
@@ -432,7 +432,7 @@ def check(sc):
 if __name__ == "__main__":
     sc = build()
     errs = check(sc)
-    out = "/home/vm-khanhtx2/paper/SIRL_webpage/images/algorithm_diagram.svg"
+    out = pathlib.Path(__file__).resolve().parent.parent / "images" / "algorithm_diagram.svg"
     open(out, "w").write(to_svg(sc))
     if "--preview" in sys.argv:
         to_png(sc, sys.argv[sys.argv.index("--preview") + 1])
