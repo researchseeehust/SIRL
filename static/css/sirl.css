@@ -134,6 +134,8 @@ h3 { font-size: 1.2rem; }
 .theorem-card .theorem-title { font-size: 1.08rem; font-weight: 800; margin-bottom: .6rem; display: flex; align-items: center; gap: .5rem; color: var(--teal); }
 .theorem-card p { text-align: justify; text-align-last: left; hyphens: auto; margin: 0; color: var(--ink); opacity: .88; }
 
+.theorem-card mjx-container[display="true"] { text-align-last: center; }
+
 .two-col-figures { display: grid; grid-template-columns: 5fr 7fr; gap: 1.25rem; margin-top: 1.75rem; align-items: start; }
 .two-col-figures figure { margin: 0; }
 .two-col-figures img { width: 100%; border-radius: 16px; box-shadow: var(--shadow); }
@@ -161,8 +163,10 @@ th, td { padding: .68rem .7rem; border-bottom: 1px solid var(--line); text-align
 th:first-child, td:first-child { text-align: left; }
 td:not(:first-child) { white-space: nowrap; }
 th { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; }
+th mjx-container { text-transform: none; letter-spacing: normal; }
 tr.highlight-row td { color: var(--blue); font-weight: 800; background: rgba(47, 111, 176, .05); }
 .table-note { color: var(--muted); font-size: .88rem; margin-top: 1rem; }
+.table-note + .table-card { margin-top: 2.25rem; }
 .diverge { color: #c0392b; font-weight: 700; }
 
 /* Citation */

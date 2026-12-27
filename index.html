@@ -105,8 +105,9 @@
         <article class="card">
           <span class="card-icon" style="background: linear-gradient(135deg,#2f6fb0,#4fb3d9);"><i class="fas fa-dice"></i></span>
           <h3>Genuinely Stochastic $H_\infty$ Game</h3>
-          <p>The average cost stays finite although the process noise never vanishes. It enters the coupled HJI
-            equations as an additional unknown, next to the It&ocirc; correction term.</p>
+          <p>The average cost stays finite although the process noise never vanishes. The conditions for this are given
+            and checked for the nonlinear closed loop. The cost enters the coupled HJI equations as an additional
+            unknown, next to the It&ocirc; correction term.</p>
         </article>
         <article class="card">
           <span class="card-icon" style="background: linear-gradient(135deg,#7b4fb0,#b083e0);"><i class="fas fa-brain"></i></span>
@@ -184,8 +185,23 @@
           errors on a compact set $\Omega$. Then the tracking errors $\delta_i$ and the weight errors are uniformly
           ultimately bounded <em>in the mean-square sense</em> until the state leaves $\Omega$, and the learned value
           functions, policies and worst-case disturbances approach the equilibrium up to a residual set. The restriction
-          to $\Omega$ is necessary: with additive noise the state leaves every compact set eventually. The paper bounds the
-          probability of this event. The proof does not assume that the noise and the regressors are uncorrelated.
+          to $\Omega$ is necessary: with additive noise the state leaves every compact set eventually. Proposition 1
+          bounds the probability of this event for fixed weights. The proof does not assume that the noise and the regressors are uncorrelated.
+        </p>
+      </div>
+
+      <div class="card theorem-card">
+        <p class="theorem-title"><i class="fas fa-infinity"></i> Proposition 1 (Finite Average Cost)</p>
+        <p>
+          Let the policies be continuous with at most linear growth, and let $U\ge0$ be a smooth function of the stacked
+          error $\delta$ with $\|\delta\|^2\le c_1(1+U)$ and with an initial value of at most $U_0$. Suppose that, on the
+          set $\{U\le\bar U\}$,
+          \[\mathcal{A}U+\tfrac12\|\Sigma^T\nabla U\|^2\le d_U-2c_UU.\]
+          Then the probability of leaving this set until time $t$ is at most
+          \[(e^{U_0}+k_Ut)\,e^{-\bar U}\]
+          with $k_U=2c_Ue^{d_U/(2c_U)-1}$. If, in addition, a recovery policy with finite expected duration and cost brings the robots back well inside the
+          set after every exit, the average cost is finite, and the recoveries contribute only a term of order
+          $e^{-\bar U}$.
         </p>
       </div>
 
@@ -236,6 +252,65 @@
             $\gamma^2=1$.</figcaption>
         </figure>
       </div>
+
+      <div class="card table-card">
+        <p style="text-align:center; color: var(--muted); margin: 0 0 1rem;">
+          Can the noise drive the robots away from the formation? Upper bound of the probability per second that they leave a
+          region around it, from a Lyapunov function computed for the nonlinear closed loop (Proposition 1).
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Policy</th>
+              <th>Heading errors up to</th>
+              <th>Half-axes for the positions</th>
+              <th>$\sigma_\eta=0.03$ (main run)</th>
+              <th>$0.1$</th>
+              <th>$0.2$</th>
+              <th>$0.3$</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Initial</td><td>18&deg;</td><td>0.24&ndash;0.52 m</td><td>$&lt;10^{-1000}$</td><td>$10^{-371}$</td><td>$10^{-73}$</td><td>$10^{-18}$</td></tr>
+            <tr><td>Learned</td><td>5&deg;</td><td>0.04&ndash;0.19 m</td><td>$&lt;10^{-1000}$</td><td>$10^{-84}$</td><td>&mdash;</td><td>&mdash;</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">
+        &mdash;: no useful bound. After learning, the heading errors of the main run stay below 0.4&deg;. The calculation
+        contains the exact sine and cosine terms and the lag of the leader estimate, but neglects the lag of the command
+        filter and the control period. A test from random positions up to 30&nbsp;m away, with random headings, supports the
+        assumption on the recovery policy but does not prove it: the initial policy brought the robots back in all 128 runs,
+        the learned policy in 60 of 64. The learned policy should not be used far from the formation.
+      </p>
+
+      <div class="card table-card">
+        <p style="text-align:center; color: var(--muted); margin: 0 0 1rem;">
+          Learning with smaller attenuation levels $\gamma$: average cost and mean position error from 80 to 120&nbsp;s,
+          eight runs each, and the largest $H_\infty$ norm of the linearized closed loop over all robots and runs.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>$\gamma$</th>
+              <th>Cost ($10^{-4}$)</th>
+              <th>Position error (mm)</th>
+              <th>Largest $H_\infty$ norm</th>
+              <th>Failed runs</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>1 (main setting)</td><td>5.22 &plusmn; 0.06</td><td>2.04 &plusmn; 0.14</td><td>0.032</td><td>0/8</td></tr>
+            <tr><td>0.1</td><td>5.24 &plusmn; 0.06</td><td>2.04 &plusmn; 0.14</td><td>0.031</td><td>0/8</td></tr>
+            <tr><td>0.05</td><td>5.30 &plusmn; 0.06</td><td>2.05 &plusmn; 0.14</td><td>0.030</td><td>0/8</td></tr>
+            <tr><td>0.03</td><td>5.51 &plusmn; 0.06</td><td>2.09 &plusmn; 0.15</td><td>0.027</td><td>0/8</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">
+        The norm is below $\gamma$ in every run. At $\gamma=0.03$ the initial policy, with a norm of 0.038, does not meet the
+        level, and the learned policies do. The game has a stabilizing solution down to $\gamma=0.020$ in this example.
+      </p>
     </section>
 
     <section id="learning" class="section-pad content-grid site-section">
@@ -288,6 +363,45 @@
         The learned policy is not better in every respect: the index rates the long-run behaviour, and if the learned
         weights are used from the large initial errors on, the average cost of the first 40&nbsp;s is 0.16&ndash;0.18
         instead of 0.13. All results are simulations without actuator limits.
+      </p>
+
+      <div class="card table-card">
+        <p style="text-align:center; color: var(--muted); margin: 0 0 1rem;">
+          Is the own error enough? Relative residual of the Bellman equation in percent, for critics fitted to 300 to 2400
+          recorded windows and tested on a second run with other excitation signals and other noise.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Critic input</th>
+              <th>Basis functions</th>
+              <th>300 windows</th>
+              <th>600</th>
+              <th>1200</th>
+              <th>2400</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Robot 2: own error</td><td>15</td><td>32.2</td><td>30.6</td><td>30.7</td><td>30.9</td></tr>
+            <tr><td>Robot 2: own error, products up to fourth degree</td><td>120</td><td>137.3</td><td>49.2</td><td>32.8</td><td>29.2</td></tr>
+            <tr class="highlight-row"><td>Robot 2: own and neighbour errors (proposed)</td><td>120</td><td>21.5</td><td>10.1</td><td>8.6</td><td>7.0</td></tr>
+            <tr><td>Robot 3: own error</td><td>15</td><td>30.5</td><td>29.7</td><td>30.5</td><td>32.3</td></tr>
+            <tr><td>Robot 3: own error, products up to fourth degree</td><td>120</td><td>123.8</td><td>90.2</td><td>65.2</td><td>51.0</td></tr>
+            <tr class="highlight-row"><td>Robot 3: own and neighbour errors (proposed)</td><td>55</td><td>14.0</td><td>12.2</td><td>10.4</td><td>10.8</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">
+        With the own error alone, about 30% of the running cost remains unexplained for any amount of data, and more basis
+        functions do not help. Without process noise, the values for 2400 windows change by at most 0.5 percentage points.
+        The missing signals are the errors of the neighbours.
+      </p>
+      <p class="table-note">
+        The process noise is correlated with the recorded regressors and biases the learned policy. At the noise level of the
+        main run the bias is at most 1.1%. In a test with stronger noise ($\sigma_\eta=0.2$) and stronger excitation, it
+        falls from 2.1&ndash;5.1% to 0.2&ndash;0.9%, which is within the statistical uncertainty, if the regressor of the
+        preceding window serves as an instrumental variable. This variant needs the stronger excitation and is not used in
+        the algorithms.
       </p>
 
       <div class="overview-video-wrap">
